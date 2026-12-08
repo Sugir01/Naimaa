@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Наймааны бүртгэл</title>
+<meta name="claude:search" content="Утсанд зориулсан жижиг худалдааны бүртгэлийн апп: үндсэн цэснээс Авах, Зарах, Зардал, Тайлан хэсэгт орно. Авсан бараагаа нэр, үнэ, тоо, нэгжтэй нь бүртгэж, бараа бүрийн карт дээр зарах үнээ тогтоогоод тоогоо оруулж зарна. Ашиг, орлого, үлдэгдлээ тооцох авалт борлуулалтын дэвтэр, дата нь утсан дээр хадгалагдана.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical trader's ledger, quick to use with one thumb
+   IDEA: a coal-yard cash book — dark slate cover, four big doors into the book
+   PICTURE: the profit figure on the dark cover, four large menu tiles under it
+   COLOUR and TYPE: coal #1d1b18, hide tan #c8955a, ember for expenses, green for sales; Manrope
+   LAYOUT: one column; home menu, each section with a back bar */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#12110f);--card:light-dark(#fff,#1e1c19);--ink:light-dark(#1d1b18,#f1ece4);--mut:light-dark(#6d665c,#a59d91);--line:light-dark(#e3ddd3,#2e2b27);--coal:#1d1b18;--tan:#c8955a;--emb:light-dark(#d9480f,#ff7a3d);--gain:light-dark(#2b8a3e,#51cf66);--loss:light-dark(#c92a2a,#ff8787);--blue:light-dark(#1971c2,#74c0fc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--tan);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}.wrap{max-width:720px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.cover{background:var(--coal);color:#f1ece4;padding:18px max(4vw,16px) 20px}
+.cover h1{font-size:15px;font-weight:600;margin:0;color:#c9bfb2}
+.big{font-size:clamp(36px,11vw,52px);font-weight:800;line-height:1.05;margin:6px 0 2px}.big.neg{color:#ff8787}
+.sub{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:#c9bfb2}.sub b{color:#fff;font-weight:600}
+.per{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.per button{background:#2e2b27;border:0;border-radius:99px;padding:8px 14px;color:#e8e1d6;font-size:14px;min-height:38px}
+.per button.on{background:var(--tan);color:#1d1b18;font-weight:600}
+.bar{position:sticky;top:0;z-index:5;background:var(--coal);color:#f1ece4;padding:6px max(4vw,10px)}
+.bar .wrap{display:flex;align-items:center;gap:8px}
+.bar button{background:none;border:0;color:#f1ece4;font-weight:600;min-height:44px;padding:0 8px}
+.bar b{font-size:18px;margin-left:auto;margin-right:8px}
+</style>
+<header class="cover" id="cover"><div class="wrap">
+  <h1 id="perLbl">Энэ сарын ашиг</h1>
+  <div class="big num" id="bigP">0₮</div>
+  <div class="sub"><span>Орлого <b class="num" id="sIn">0₮</b></span><span>Авалт <b class="num" id="sBuy">0₮</b></span><span>Зардал <b class="num" id="sExp">0₮</b></span></div>
+  <div class="per" id="per"><button data-p="day">Өнөөдөр</button><button data-p="month" class="on">Энэ сар</button><button data-p="year">Энэ жил</button><button data-p="all">Бүгд</button></div>
+</div></header>
+<nav class="bar" id="bar" hidden><div class="wrap"><button id="back">← Үндсэн цэс</button><b id="barT"></b></div></nav>
+
+<style>
+main{padding:16px max(4vw,12px) 70px}
+.view{display:none}.view.on{display:block}
+.menu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.tile{border:0;border-radius:18px;padding:18px 16px;min-height:132px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.tile b{font-size:24px;font-weight:800}.tile span{font-size:14px;opacity:.9}
+.t-buy{background:#9c6b35}.t-sell{background:#2b8a3e}.t-exp{background:#c2410c}.t-rep{background:#2e2b27}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:46px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row3{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:10px}
+.tot{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 4px;padding-top:12px;border-top:1px dashed var(--line)}.tot b{font-size:26px}
+.btn{width:100%;border:0;border-radius:12px;padding:14px;min-height:50px;font-weight:800;font-size:16px;background:var(--coal);color:#fff;margin-top:12px}
+.btn.g{background:var(--gain);color:#fff}.btn.o{background:var(--emb);color:#fff}.btn.t{background:var(--tan);color:#1d1b18}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.msg{font-size:14px;min-height:22px;margin-top:8px}.ok{color:var(--gain)}.bad{color:var(--loss)}
+.hint{font-size:13px;color:var(--mut)}
+h2{font-size:17px;margin:22px 2px 8px}
+</style>
+<main><div class="wrap">
+<section class="view on" id="v-home">
+  <div class="menu">
+    <button class="tile t-buy" data-go="buy"><b>Авах</b><span id="hBuy">Бараа бүртгэх</span></button>
+    <button class="tile t-sell" data-go="sell"><b>Зарах</b><span id="hSell">Бараа зарах</span></button>
+    <button class="tile t-exp" data-go="exp"><b>Зардал</b><span id="hExp">Тээвэр, ачилт…</span></button>
+    <button class="tile t-rep" data-go="rep"><b>Тайлан</b><span>Ашиг, түүх, нөөц</span></button>
+  </div>
+  <p class="hint" style="margin-top:14px">Дата зөвхөн энэ утсан дээр хадгалагдана. Тайлан хэсгийн доод талаас үе үе нөөц хуулж авч байгаарай.</p>
+</section>
+
+<section class="view" id="v-buy"><form class="card" id="bf">
+  <div class="row3">
+    <div><label for="bn">Барааны нэр</label><input id="bn" list="plist" placeholder="Нүүрс, Арьс, Мах…" autocomplete="off"><datalist id="plist"></datalist></div>
+    <div><label for="bu">Нэгж</label><select id="bu"><option>тн</option><option>кг</option><option>ш</option><option>уут</option><option>тэвш</option></select></div>
+  </div>
+  <div class="row2">
+    <div><label for="bq">Тоо хэмжээ</label><input id="bq" inputmode="decimal" placeholder="0"></div>
+    <div><label for="bt">Авсан нийт үнэ (₮)</label><input id="bt" inputmode="decimal" placeholder="0"></div>
+  </div>
+  <div class="row2">
+    <div id="bagB"><label for="bb" id="bbL">Шуудайн багтаамж (кг)</label><input id="bb" inputmode="decimal" placeholder="Шуудайлахгүй бол хоосон"></div>
+    <div><label for="bd">Огноо</label><input type="date" id="bd"></div>
+  </div>
+  <label for="bnote">Тайлбар</label><input id="bnote" placeholder="Хэнээс авсан, чанар…">
+  <div class="tot"><span>Нэгжийн үнэ</span><b class="num" id="bTot">—</b></div>
+  <button class="btn t">Бүртгэх</button>
+  <div class="msg" id="bmsg" role="status"></div>
+</form>
+<h2>Сүүлд авсан</h2><div id="bList"></div></section>
+
+<style>
+.pc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.pc.zero{opacity:.6}
+.pch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pch b{font-size:19px}.stock{font-size:20px;font-weight:800}
+.pcm{font-size:13px;color:var(--mut);margin:2px 0 6px}
+.pci{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) auto;gap:8px;align-items:end}
+.pci label{margin-top:6px}
+.sellb{border:0;border-radius:10px;background:var(--gain);color:#fff;font-weight:800;min-height:46px;padding:0 16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 14px;min-height:40px;font-weight:600}.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pcw{display:flex;justify-content:flex-end;margin-top:6px}.pcw button{background:none;border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 14px;font-size:14px;color:var(--mut);font-weight:600}
+.pcr{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:8px;min-height:21px}
+@media(max-width:380px){.pci{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sellb{grid-column:1/3}}
+</style>
+<section class="view" id="v-sell">
+  <p class="hint" style="margin-top:0">Зарах үнээ нэг удаа оруулахад дараагийн удаа ч хэвээр үлдэнэ. Тоогоо оруулаад «Зарах» дарна.</p>
+  <div id="pcs"></div>
+  <h2>Сүүлд зарсан, хаягдал</h2><div id="sList"></div>
+</section>
+
+<section class="view" id="v-exp"><form class="card" id="ef">
+  <div class="row2">
+    <div><label for="ew">Юунд</label><input id="ew" list="ekinds" placeholder="Тээвэр, ачилт…"><datalist id="ekinds"><option>Тээвэр</option><option>Ачилт буулгалт</option><option>Шатахуун</option><option>Агуулах түрээс</option><option>Цалин</option><option>Татвар, хураамж</option></datalist></div>
+    <div><label for="ea">Дүн (₮)</label><input id="ea" inputmode="decimal" placeholder="0"></div>
+  </div>
+  <div class="row2">
+    <div><label for="ep">Аль барааны</label><select id="ep"></select></div>
+    <div><label for="ed">Огноо</label><input type="date" id="ed"></div>
+  </div>
+  <label for="enote">Тайлбар</label><input id="enote">
+  <button class="btn o">Зардал бичих</button>
+  <div class="msg" id="emsg" role="status"></div>
+</form>
+<h2>Сүүлийн зардал</h2><div id="eList"></div></section>
+
+<style>
+.day{font-size:13px;color:var(--mut);font-weight:600;margin:14px 2px 6px}
+.it{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px;width:100%;text-align:left}
+.dot{width:10px;height:10px;border-radius:50%}.d-buy{background:var(--tan)}.d-sell{background:var(--gain)}.d-exp{background:var(--emb)}.d-waste{background:#868e96}
+.it .t{font-weight:600}.it .m{grid-column:2/4;font-size:13px;color:var(--mut)}
+.pos{color:var(--gain)}.neg{color:var(--loss)}
+.empty{text-align:center;color:var(--mut);padding:24px 10px}
+.pr{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.pr h3{margin:0 0 6px;font-size:18px;display:flex;justify-content:space-between;gap:8px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:14px}
+.kv span:nth-child(odd){color:var(--mut)}.kv span:nth-child(even){text-align:right}
+.pb{height:8px;border-radius:4px;background:var(--line);margin:6px 0 8px;overflow:hidden}.pb i{display:block;height:100%;background:var(--gain)}.pb i.n{background:var(--loss)}
+.cash{background:var(--coal);color:#f1ece4;border-radius:14px;padding:16px;margin-top:4px}.cash .kv span:nth-child(odd){color:#c9bfb2}
+.sumbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0}
+.sumbox .kv{font-size:15px}.sumbox .tl{display:flex;justify-content:space-between;border-top:1px dashed var(--line);margin-top:8px;padding-top:8px;font-weight:800}
+.filt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:6px}
+</style>
+<section class="view" id="v-rep">
+  <div id="rep"></div>
+  <h2>Бүх гүйлгээ</h2>
+  <div class="filt"><select id="lt"><option value="">Бүх төрөл</option><option value="buy">Авалт</option><option value="sell">Борлуулалт</option><option value="exp">Зардал</option><option value="waste">Хаягдал</option></select><select id="lp"></select></div>
+  <p class="hint" style="margin:0 2px">Мөрийг дарж засна эсвэл устгана.</p>
+  <div class="sumbox" id="aSum"></div>
+  <div id="aList"></div>
+  <h2>Бараанууд</h2>
+  <div class="card"><div id="pset"></div></div>
+  <h2>Нөөц хуулбар</h2>
+  <div class="card">
+    <p class="hint" style="margin-top:0">Хуулж аваад Messenger эсвэл тэмдэглэлдээ хадгалаарай. Утас солиход эндээс буцааж сэргээнэ.</p>
+    <button class="btn ghost" id="cpJ">Нөөцийг хуулах</button>
+    <button class="btn ghost" id="cpC">Excel-д зориулж хуулах (CSV)</button>
+    <label for="rj">Сэргээх: хуулсан нөөцөө энд буулгана</label><textarea id="rj" rows="3"></textarea>
+    <button class="btn ghost" id="rsB">Сэргээх</button>
+    <div class="msg" id="smsg" role="status"></div>
+  </div>
+</section>
+</div></main>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheet .card{width:100%;max-width:560px;border-radius:18px 18px 0 0;max-height:92vh;overflow:auto;padding-bottom:24px}
+.sure{background:var(--loss)!important;color:#fff!important;border-color:var(--loss)!important}
+</style>
+<div class="sheet" id="sheet" hidden><form class="card" id="xf">
+  <b id="xT" style="font-size:18px"></b>
+  <div class="row2"><div><label for="xd">Огноо</label><input type="date" id="xd"></div><div id="xqB"><label for="xq">Тоо хэмжээ</label><input id="xq" inputmode="decimal"></div></div>
+  <div class="row2"><div id="xpB"><label for="xp">Нэгж үнэ (₮)</label><input id="xp" inputmode="decimal"></div><div id="xtB"><label for="xt">Нийт дүн (₮)</label><input id="xt" inputmode="decimal"></div></div>
+  <label for="xn">Тайлбар</label><input id="xn">
+  <button class="btn">Хадгалах</button>
+  <div class="row2"><button type="button" class="btn ghost" id="xDel">Устгах</button><button type="button" class="btn ghost" id="xC">Болих</button></div>
+</form></div>
+
+<script>
+{
+const KEY='naimaa.v1';
+const T={buy:'Авалт',sell:'Борлуулалт',exp:'Зардал',waste:'Хаягдал'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const num=v=>{const n=parseFloat(String(v??'').replace(/[\s,₮]/g,''));return isFinite(n)?n:0};
+const money=n=>(n<0?'−':'')+Math.round(Math.abs(n)).toLocaleString('en-US')+'₮';
+const qf=n=>(Math.round(n*100)/100).toLocaleString('en-US');
+const U=['тн','кг','ш','уут','тэвш'];
+let D={products:[{id:'coal',name:'Нүүрс',unit:'тн'},{id:'hide',name:'Арьс',unit:'ш'},{id:'skin',name:'Нэхий',unit:'ш'},{id:'meat',name:'Мах',unit:'кг'}],items:[]};
+try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.items)D=o}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D));return true}catch(e){return false}};
+let per='month';try{per=localStorage.getItem(KEY+'.per')||'month'}catch(e){}
+const P=id=>D.products.find(p=>p.id===id);
+const KG={тн:1000,кг:1};
+D.products.forEach(p=>{if(!p.sellPrices){p.sellPrices={};if(p.sellPrice)p.sellPrices[p.unit]=p.sellPrice}});
+/* how many base units one `u` is */
+function fac(p,u){if(u===p.unit)return 1;if(u==='шуудай')return p.bag?(KG[p.unit]?p.bag/KG[p.unit]:p.bag):0;if(KG[u]&&KG[p.unit])return KG[u]/KG[p.unit];return 0}
+function sellUnits(p){const a=[p.unit];if(KG[p.unit])Object.keys(KG).forEach(u=>{if(u!==p.unit)a.push(u)});if(p.bag)a.push('шуудай');return a}
+const bagLbl=p=>KG[p.unit]?'кг':p.unit;
+const pName=id=>P(id)?.name||'Ерөнхий';
+const say=(el,ok,t)=>{el.className='msg '+(ok?'ok':'bad');el.textContent=t};
+
+function inPer(d){const t=today();if(per==='all')return true;if(per==='day')return d===t;if(per==='month')return d.slice(0,7)===t.slice(0,7);return d.slice(0,4)===t.slice(0,4)}
+function stats(){
+  const S={};D.products.forEach(p=>S[p.id]={p,bq:0,bv:0,sqA:0,sq:0,sv:0,ex:0,bvP:0,wq:0});
+  let oex=0;
+  for(const i of D.items){const r=S[i.pid],ip=inPer(i.date);
+    if(i.type==='buy'&&r){r.bq+=i.qty;r.bv+=i.total;if(ip)r.bvP+=i.total}
+    if(i.type==='sell'&&r){r.sqA+=i.qty;if(ip){r.sq+=i.qty;r.sv+=i.total}}
+    if(i.type==='waste'&&r){r.sqA+=i.qty;if(ip)r.wq+=i.qty}
+    if(i.type==='exp'&&ip){if(r)r.ex+=i.total;else oex+=i.total}}
+  let tin=0,tbuy=0,tex=oex,tp=-oex;
+  for(const r of Object.values(S)){r.avg=r.bq?r.bv/r.bq:0;r.cogs=r.sq*r.avg;r.wv=r.wq*r.avg;r.profit=r.sv-r.cogs-r.ex-r.wv;r.stock=r.bq-r.sqA;tin+=r.sv;tbuy+=r.bvP;tex+=r.ex;tp+=r.profit}
+  return{S,oex,tin,tbuy,tex,tp};
+}
+const perTxt={day:'Өнөөдрийн ашиг',month:'Энэ сарын ашиг',year:'Энэ жилийн ашиг',all:'Нийт ашиг'};
+
+/* navigation */
+const titles={buy:'Авах',sell:'Зарах',exp:'Зардал',rep:'Тайлан'};
+function go(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  const home=v==='home';$('#bar').hidden=home;$('#cover').hidden=!(home||v==='rep');$('#barT').textContent=titles[v]||'';
+  try{history.replaceState(null,'',home?location.pathname+location.search:'#'+v)}catch(e){}scrollTo(0,0)}
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+$('#back').addEventListener('click',()=>go('home'));
+addEventListener('hashchange',()=>go(titles[location.hash.slice(1)]?location.hash.slice(1):'home'));
+$('#per').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;per=b.dataset.p;try{localStorage.setItem(KEY+'.per',per)}catch(x){}render()});
+
+/* rows */
+function row(i){const nm=pName(i.pid);
+  return `<button type="button" class="it" data-x="${esc(i.id)}"><span class="dot d-${i.type}"></span><span class="t">${esc(i.type==='exp'?(i.what||'Зардал'):nm)}</span><span class="num ${i.type==='sell'?'pos':'neg'}">${i.type==='sell'?'+':'−'}${money(i.type==='waste'?i.qty*(stats().S[i.pid]?.avg||0):i.total)}</span>
+  <span class="m">${esc(i.date)} · ${i.type==='exp'?esc(nm):esc(qf(i.sq??i.qty)+' '+((i.su??i.unit)||'')+(i.type==='waste'?' хаягдал':' × '+money(i.price)))}${i.note?' · '+esc(i.note):''}</span></button>`}
+const recent=t=>D.items.filter(i=>t.split(',').includes(i.type)).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts).slice(0,8);
+const rows=(xs,e)=>xs.length?xs.map(row).join(''):`<div class="empty">${e}</div>`;
+
+/* buy */
+function bCalc(){const q=num($('#bq').value),t=num($('#bt').value);
+  $('#bTot').textContent=q&&t?money(t/q)+' / '+$('#bu').value:'—'}
+['bq','bt'].forEach(id=>$('#'+id).addEventListener('input',bCalc));$('#bu').addEventListener('change',bCalc);
+function bagUI(){const u=$('#bu').value;$('#bbL').textContent=KG[u]?'Шуудайн багтаамж (кг)':'Нэг шуудайнд хэдэн '+u}
+$('#bu').addEventListener('change',bagUI);
+$('#bn').addEventListener('input',()=>{const p=D.products.find(x=>x.name.toLowerCase()===$('#bn').value.trim().toLowerCase());if(p){$('#bu').value=p.unit;$('#bb').value=p.bag||''}bagUI();bCalc()});
+$('#bf').addEventListener('submit',e=>{e.preventDefault();const m=$('#bmsg');const n=$('#bn').value.trim();
+  const q=num($('#bq').value),t=num($('#bt').value);
+  if(!n)return say(m,0,'Барааны нэрээ бичнэ үү.');if(!q)return say(m,0,'Тоо хэмжээгээ оруулна уу.');if(!t)return say(m,0,'Авсан нийт үнээ оруулна уу.');
+  let p=D.products.find(x=>x.name.toLowerCase()===n.toLowerCase());
+  if(!p){p={id:uid(),name:n,unit:$('#bu').value,sellPrices:{}};D.products.push(p)}
+  const bag=num($('#bb').value);if(bag)p.bag=bag;
+  D.items.push({id:uid(),type:'buy',pid:p.id,date:$('#bd').value||today(),qty:q,unit:$('#bu').value,price:t/q,total:t,note:$('#bnote').value.trim(),ts:Date.now()});
+  const ok=save();say(m,ok,ok?`Бүртгэлээ: ${p.name} ${qf(q)} ${$('#bu').value}, ${money(t)} (нэгж нь ${money(t/q)}). Зарах хэсэгт орлоо.`:'Утсан дээр хадгалж чадсангүй.');
+  ['bn','bq','bt','bnote','bb'].forEach(id=>$('#'+id).value='');bCalc();render()});
+
+/* sell */
+const selU={};
+function renderSell(s){
+  const rs=Object.values(s.S).sort((a,b)=>(b.stock>0)-(a.stock>0));
+  $('#pcs').innerHTML=rs.length?rs.map(r=>{const p=r.p,id=esc(p.id);const us=sellUnits(p);if(!us.includes(selU[p.id]))selU[p.id]=p.unit;const u=selU[p.id];
+    const bagTxt=p.bag?` ≈ ${qf(r.stock/fac(p,'шуудай'))} шуудай`:'';
+    return `<div class="pc${r.stock>0?'':' zero'}">
+    <div class="pch"><b>${esc(p.name)}</b><span class="stock num">${qf(r.stock)} ${esc(p.unit)}</span></div>
+    <div class="pcm">Үлдэгдэл${esc(bagTxt)} · авсан ${money(r.avg)} / ${esc(p.unit)}${p.bag?` · 1 шуудай = ${esc(qf(p.bag))} ${esc(bagLbl(p))}`:''}</div>
+    ${us.length>1?`<div class="chips su" style="margin:4px 0 2px">${us.map(x=>`<button type="button" data-su="${id}" data-u="${esc(x)}" class="${x===u?'on':''}">${esc(x)}</button>`).join('')}</div>`:''}
+    <div class="pci"><div><label for="sp-${id}">Зарах үнэ (₮/${esc(u)})</label><input id="sp-${id}" data-sp="${id}" inputmode="decimal" placeholder="0" value="${p.sellPrices?.[u]?esc(p.sellPrices[u]):''}"></div>
+    <div><label for="sq-${id}">Тоо (${esc(u)})</label><input id="sq-${id}" data-sq="${id}" inputmode="decimal" placeholder="0"></div>
+    <button type="button" class="sellb" data-sell="${id}">Зарах</button></div>
+    <div class="pcw"><button type="button" data-waste="${id}">Хаягдал болгох</button></div>
+    <div class="pcr" id="sr-${id}"></div></div>`}).join(''):'<div class="empty">Бараа алга. «Авах» хэсгээс эхлээд бараагаа бүртгэнэ үү.</div>';
+  rs.forEach(r=>sLine(r.p.id,s));
+  $('#sList').innerHTML=rows(recent('sell,waste'),'Одоогоор зарсан бараа алга.');
+}
+function sVals(id){const p=P(id),u=selU[id]||p.unit,f=fac(p,u);return{p,u,f,pr:num(document.getElementById('sp-'+id).value),q:num(document.getElementById('sq-'+id).value)}}
+function sLine(id,s){const r=(s||stats()).S[id];const el=document.getElementById('sr-'+id);if(!r||!el)return;
+  const v=sVals(id);if(!v.q){el.innerHTML='';return}
+  const base=v.q*v.f;
+  if(base>r.stock+1e-9){el.innerHTML=`<span class="bad">Үлдэгдэл ${esc(qf(r.stock/v.f))} ${esc(v.u)} л байна</span>`;return}
+  const t=v.q*v.pr,pr=t-base*r.avg;el.innerHTML=`<span>Нийт <b class="num">${money(t)}</b>${v.u!==v.p.unit?` <span class="hint">(${esc(qf(base))} ${esc(v.p.unit)})</span>`:''}</span><span>Ашиг <b class="num ${pr<0?'neg':'pos'}">${money(pr)}</b></span>`}
+$('#pcs').addEventListener('input',e=>{const id=e.target.dataset.sp||e.target.dataset.sq;if(id)sLine(id)});
+$('#pcs').addEventListener('change',e=>{const id=e.target.dataset.sp;if(!id)return;const v=sVals(id);v.p.sellPrices=v.p.sellPrices||{};v.p.sellPrices[v.u]=v.pr||0;save()});
+$('#pcs').addEventListener('click',e=>{
+  const c=e.target.closest('[data-su]');if(c){const id=c.dataset.su;const q=document.getElementById('sq-'+id).value;selU[id]=c.dataset.u;renderSell(stats());if(q){}return}
+  const w=e.target.closest('[data-waste]');if(w){const id=w.dataset.waste,r=stats().S[id],v=sVals(id),el=document.getElementById('sr-'+id);
+    if(!v.q){el.innerHTML='<span class="bad">Хаягдсан тоогоо «Тоо» талбарт оруулаад дахин дарна уу.</span>';return}
+    const base=v.q*v.f;if(base>r.stock+1e-9){el.innerHTML=`<span class="bad">Үлдэгдэл ${esc(qf(r.stock/v.f))} ${esc(v.u)} л байна.</span>`;return}
+    if(!w.classList.contains('sure')){w.classList.add('sure');w.textContent=`Тийм, ${qf(v.q)} ${v.u} хаягдал`;el.innerHTML=`<span class="hint">Алдагдал ≈ ${money(base*r.avg)}. Дахин дарж баталгаажуулна.</span>`;setTimeout(()=>{if(w.isConnected){w.classList.remove('sure');w.textContent='Хаягдал болгох'}},4000);return}
+    D.items.push({id:uid(),type:'waste',pid:id,date:today(),qty:base,unit:v.p.unit,sq:v.q,su:v.u,price:0,total:Math.round(base*r.avg),note:'',ts:Date.now()});
+    const ok=save();render();const e2=document.getElementById('sr-'+id);
+    if(e2)e2.innerHTML=ok?`<span class="ok" style="color:var(--mut)">Хаягдал бүртгэлээ: ${esc(qf(v.q))} ${esc(v.u)}. Шалтгааныг доорх жагсаалтаас дарж бичиж болно.</span>`:'<span class="bad">Хадгалж чадсангүй.</span>';return}
+  const b=e.target.closest('[data-sell]');if(!b)return;const id=b.dataset.sell;const s=stats(),r=s.S[id],v=sVals(id),el=document.getElementById('sr-'+id);
+  if(!v.pr){el.innerHTML='<span class="bad">Зарах үнээ оруулна уу.</span>';return}
+  if(!v.q){el.innerHTML='<span class="bad">Хэдийг зарахаа оруулна уу.</span>';return}
+  const base=v.q*v.f;
+  if(base>r.stock+1e-9){el.innerHTML=`<span class="bad">Үлдэгдэл ${esc(qf(r.stock/v.f))} ${esc(v.u)} л байна.</span>`;return}
+  v.p.sellPrices=v.p.sellPrices||{};v.p.sellPrices[v.u]=v.pr;
+  D.items.push({id:uid(),type:'sell',pid:id,date:today(),qty:base,unit:v.p.unit,sq:v.q,su:v.u,price:v.pr,total:Math.round(v.q*v.pr),note:'',ts:Date.now()});
+  const ok=save();render();const e2=document.getElementById('sr-'+id);
+  if(e2)e2.innerHTML=ok?`<span class="ok">Зарлаа: ${esc(qf(v.q))} ${esc(v.u)} — ${money(v.q*v.pr)}, ашиг ${money(v.q*v.pr-base*r.avg)}</span>`:'<span class="bad">Хадгалж чадсангүй.</span>'});
+
+/* expense */
+$('#ef').addEventListener('submit',e=>{e.preventDefault();const m=$('#emsg');const a=num($('#ea').value),w=$('#ew').value.trim();
+  if(!w)return say(m,0,'Юунд зарцуулснаа бичнэ үү.');if(!a)return say(m,0,'Дүнгээ оруулна уу.');
+  D.items.push({id:uid(),type:'exp',pid:$('#ep').value,what:w,date:$('#ed').value||today(),qty:0,unit:'',price:0,total:a,note:$('#enote').value.trim(),ts:Date.now()});
+  const ok=save();say(m,ok,ok?`Зардал бичлээ: ${w} ${money(a)}`:'Хадгалж чадсангүй.');['ew','ea','enote'].forEach(id=>$('#'+id).value='');render()});
+
+/* report */
+function renderRep(s){
+  const rs=Object.values(s.S).filter(r=>r.bq||r.sq||r.ex||r.wq);const mx=Math.max(1,...rs.map(r=>Math.abs(r.profit)));
+  let h=rs.map(r=>`<div class="pr"><h3><span>${esc(r.p.name)}</span><span class="num ${r.profit<0?'neg':'pos'}">${money(r.profit)}</span></h3>
+   <div class="pb"><i class="${r.profit<0?'n':''}" style="width:${Math.abs(r.profit)/mx*100}%"></i></div>
+   <div class="kv"><span>Зарсан ${esc(qf(r.sq))} ${esc(r.p.unit)} — орлого</span><span class="num">${money(r.sv)}</span>
+   <span>Зарсан барааны өртөг</span><span class="num">${money(-r.cogs)}</span><span>Энэ барааны зардал</span><span class="num">${money(-r.ex)}</span>${r.wq?`<span>Хаягдал ${esc(qf(r.wq))} ${esc(r.p.unit)}</span><span class="num">${money(-r.wv)}</span>`:''}
+   <span>Үлдэгдэл</span><span class="num">${esc(qf(r.stock))} ${esc(r.p.unit)} · ${money(r.stock*r.avg)}</span></div></div>`).join('');
+  if(!rs.length)h='<div class="empty">Тайлан гаргах бүртгэл алга байна.</div>';
+  if(s.oex)h+=`<div class="pr"><h3><span>Ерөнхий зардал</span><span class="num neg">${money(-s.oex)}</span></h3></div>`;
+  h+=`<div class="cash"><b>Мөнгөн урсгал</b><div class="kv" style="margin-top:8px"><span>Зарж орсон</span><span class="num">${money(s.tin)}</span><span>Бараа авахад</span><span class="num">${money(-s.tbuy)}</span><span>Зардал</span><span class="num">${money(-s.tex)}</span><span><b>Гарт үлдсэн</b></span><span class="num"><b>${money(s.tin-s.tbuy-s.tex)}</b></span></div></div>`;
+  $('#rep').innerHTML=h;
+  const t=$('#lt').value,p=$('#lp').value;
+  const xs=D.items.filter(i=>inPer(i.date)&&(!t||i.type===t)&&(!p||i.pid===p)).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
+  $('#aList').innerHTML=rows(xs,'Энэ хугацаанд гүйлгээ алга.');
+  const g={buy:[0,0],sell:[0,0],exp:[0,0],waste:[0,0]};
+  for(const i of xs){const v=i.type==='waste'?i.qty*(s.S[i.pid]?.avg||0):i.total;g[i.type][0]++;g[i.type][1]+=v}
+  const net=g.sell[1]-g.buy[1]-g.exp[1];
+  $('#aSum').innerHTML=xs.length?`<b>Нийт ${xs.length} гүйлгээ</b><div class="kv" style="margin-top:6px">${[['sell','Борлуулалт','pos','+'],['buy','Авалт','neg','−'],['exp','Зардал','neg','−'],['waste','Хаягдал (алдагдал)','neg','−']].filter(([k])=>g[k][0]).map(([k,l,c,sg])=>`<span><span class="dot d-${k}" style="display:inline-block;margin-right:6px"></span>${l} · ${g[k][0]}</span><span class="num ${c}">${sg}${money(g[k][1])}</span>`).join('')}</div>${(!t||t==='sell'||t==='buy'||t==='exp')&&(g.sell[0]+g.buy[0]+g.exp[0])>0?`<div class="tl"><span>Орсон − гарсан мөнгө</span><span class="num ${net<0?'neg':'pos'}">${money(net)}</span></div>`:''}`:'';
+  $('#pset').innerHTML=D.products.map(p=>{const used=D.items.some(i=>i.pid===p.id);const us=U.includes(p.unit)?U:U.concat(p.unit);
+    return `<div class="row3" style="grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;margin-bottom:12px"><input style="grid-column:1/-1" data-pn="${esc(p.id)}" value="${esc(p.name)}" aria-label="Барааны нэр"><select data-pu="${esc(p.id)}" aria-label="Нэгж">${us.map(u=>`<option${u===p.unit?' selected':''}>${esc(u)}</option>`).join('')}</select><input data-pb="${esc(p.id)}" inputmode="decimal" value="${p.bag?esc(p.bag):''}" placeholder="1 шуудай = ?" aria-label="Шуудайн багтаамж (${esc(bagLbl(p))})" title="1 шуудай = ? ${esc(bagLbl(p))}">${used?'<span class="hint">бүртгэлтэй</span>':`<button type="button" class="btn ghost" style="margin:0;min-height:46px;padding:0 10px" data-rp="${esc(p.id)}">Хасах</button>`}</div>`}).join('')+'<p class="hint" style="margin:4px 0 0">Нэр, нэгж, шуудайн багтаамжийг (тн/кг бараанд кг-аар) шууд засаж болно.</p>';
+}
+['#lt','#lp'].forEach(s=>$(s).addEventListener('change',()=>renderRep(stats())));
+$('#pset').addEventListener('change',e=>{const t=e.target,p=P(t.dataset.pn||t.dataset.pu||t.dataset.pb);if(!p)return;if(t.dataset.pb){p.bag=num(t.value)||0}else if(t.dataset.pn){const n=t.value.trim();if(!n){t.value=p.name;return}p.name=n}else p.unit=t.value;save();render()});
+$('#pset').addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(!b)return;D.products=D.products.filter(p=>p.id!==b.dataset.rp);save();render()});
+async function copy(t,ok){const m=$('#smsg');try{await navigator.clipboard.writeText(t);say(m,1,ok)}catch(e){$('#rj').value=t;$('#rj').select();say(m,0,'Автоматаар хуулж чадсангүй — дээрх талбараас гараар хуулна уу.')}}
+$('#cpJ').addEventListener('click',()=>copy(JSON.stringify(D),'Нөөц хуулагдлаа. Хаа нэгтээ буулгаж хадгалаарай.'));
+$('#cpC').addEventListener('click',()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  copy(['Огноо,Төрөл,Бараа,Тоо,Нэгж,Нэгж үнэ,Нийт,Тайлбар'].concat(D.items.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(i=>[i.date,T[i.type],i.type==='exp'?(i.what||'')+' / '+pName(i.pid):pName(i.pid),i.qty,i.unit,i.price,i.total,i.note].map(q).join(','))).join('\n'),'CSV хуулагдлаа. Excel эсвэл Google Sheets-д буулгана уу.')});
+$('#rsB').addEventListener('click',()=>{const m=$('#smsg');try{const o=JSON.parse($('#rj').value);if(!o||!Array.isArray(o.items)||!Array.isArray(o.products))throw 0;D=o;save();$('#rj').value='';say(m,1,`Сэргээлээ: ${o.items.length} бичлэг.`);render()}catch(e){say(m,0,'Энэ текст нөөцийн хуулбар биш байна.')}});
+
+/* edit sheet */
+let xid=null;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const i=D.items.find(x=>x.id===b.dataset.x);if(!i)return;xid=i.id;
+  const ex=i.type==='exp';$('#xT').textContent=T[i.type]+' · '+(ex?(i.what||''):pName(i.pid));$('#xqB').hidden=ex;$('#xpB').hidden=ex||i.type==='waste';$('#xtB').hidden=i.type==='waste';$('#xn').placeholder=i.type==='waste'?'Шалтгаан: шуудай урагдсан, муудсан…':'';
+  $('#xd').value=i.date;$('#xq').value=(i.sq??i.qty)||'';$('#xp').value=i.price?Math.round(i.price*100)/100:'';$('#xt').value=i.total;$('#xn').value=i.note||'';
+  const d=$('#xDel');d.classList.remove('sure');d.textContent='Устгах';$('#sheet').hidden=false});
+$('#xq').addEventListener('input',()=>{const q=num($('#xq').value),p=num($('#xp').value);if(q&&p)$('#xt').value=Math.round(q*p)});
+$('#xp').addEventListener('input',()=>{const q=num($('#xq').value),p=num($('#xp').value);if(q&&p)$('#xt').value=Math.round(q*p)});
+const closeX=()=>{$('#sheet').hidden=true;xid=null};
+$('#xC').addEventListener('click',closeX);$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeX()});
+$('#xf').addEventListener('submit',e=>{e.preventDefault();const i=D.items.find(x=>x.id===xid);if(!i)return closeX();
+  i.date=$('#xd').value||i.date;i.note=$('#xn').value.trim();i.total=num($('#xt').value);if(i.type!=='exp'){const nq=num($('#xq').value);if(i.sq){const f=i.qty/i.sq;i.sq=nq;i.qty=nq*f}else i.qty=nq;i.price=i.type==='buy'&&i.qty?i.total/i.qty:i.type==='waste'?0:num($('#xp').value)}save();closeX();render()});
+$('#xDel').addEventListener('click',e=>{const b=e.currentTarget;if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Тийм, устга';return}
+  D.items=D.items.filter(x=>x.id!==xid);save();closeX();render()});
+
+function render(){const s=stats();
+  $('#perLbl').textContent=perTxt[per];const b=$('#bigP');b.textContent=money(s.tp);b.classList.toggle('neg',s.tp<0);
+  $('#sIn').textContent=money(s.tin);$('#sBuy').textContent=money(s.tbuy);$('#sExp').textContent=money(s.tex);
+  document.querySelectorAll('#per button').forEach(x=>x.classList.toggle('on',x.dataset.p===per));
+  const inStock=Object.values(s.S).filter(r=>r.stock>0).length;
+  $('#hSell').textContent=inStock?`${inStock} төрлийн бараа бэлэн`:'Бараа зарах';
+  $('#hBuy').textContent=`Авалт ${money(s.tbuy)}`;$('#hExp').textContent=`Зардал ${money(s.tex)}`;
+  $('#plist').innerHTML=D.products.map(p=>`<option value="${esc(p.name)}"></option>`).join('');
+  const ep=$('#ep').value;$('#ep').innerHTML='<option value="">Ерөнхий</option>'+D.products.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');$('#ep').value=ep;
+  const lp=$('#lp').value;$('#lp').innerHTML='<option value="">Бүх бараа</option>'+D.products.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');$('#lp').value=lp;
+  $('#bList').innerHTML=rows(recent('buy'),'Одоогоор авалт бүртгээгүй байна.');
+  $('#eList').innerHTML=rows(recent('exp'),'Одоогоор зардал алга.');
+  renderSell(s);renderRep(s)}
+$('#bd').value=today();$('#ed').value=today();bagUI();render();
+const h=location.hash.slice(1);if(titles[h])go(h);
+}
+</script>
+</body>
+</html>
