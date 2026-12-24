@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Наймааны бүртгэл</title>
 <meta name="claude:search" content="Утсанд зориулсан жижиг худалдааны бүртгэлийн апп: үндсэн цэснээс Авах, Зарах, Зардал, Тайлан хэсэгт орно. Авсан бараагаа нэр, үнэ, тоо, нэгжтэй нь бүртгэж, бараа бүрийн карт дээр зарах үнээ тогтоогоод тоогоо оруулж зарна. Ашиг, орлого, үлдэгдлээ тооцох авалт борлуулалтын дэвтэр, дата нь утсан дээр хадгалагдана.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d1b18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -194,6 +199,11 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const num=v=>{const n=parseFloat(String(v??'').replace(/[\s,₮]/g,''));return isFinite(n)?n:0};
 const money=n=>(n<0?'−':'')+Math.round(Math.abs(n)).toLocaleString('en-US')+'₮';
+const fmtN=n=>{if(n===''||n==null||!isFinite(n)||!n)return '';const r=Math.round(n*100)/100;return r.toLocaleString('en-US',{maximumFractionDigits:2})};
+function fmtIn(el){const v=el.value,pos=el.selectionStart??v.length;const keep=v.slice(0,pos).replace(/[^\d.]/g,'').length;
+  const raw=v.replace(/[^\d.]/g,'');const pt=raw.split('.');let out=pt[0].replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,',');if(pt.length>1)out+='.'+pt.slice(1).join('').slice(0,2);
+  if(out===v)return;el.value=out;let c=0,i=0;while(i<out.length&&c<keep){if(/[\d.]/.test(out[i]))c++;i++}try{el.setSelectionRange(i,i)}catch(e){}}
+document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('input[inputmode=decimal]'))fmtIn(t)},true);
 const qf=n=>(Math.round(n*100)/100).toLocaleString('en-US');
 const U=['тн','кг','ш','уут','тэвш'];
 let D={products:[{id:'coal',name:'Нүүрс',unit:'тн'},{id:'hide',name:'Арьс',unit:'ш'},{id:'skin',name:'Нэхий',unit:'ш'},{id:'meat',name:'Мах',unit:'кг'}],items:[]};
@@ -248,7 +258,7 @@ function bCalc(){const q=num($('#bq').value),t=num($('#bt').value);
 ['bq','bt'].forEach(id=>$('#'+id).addEventListener('input',bCalc));$('#bu').addEventListener('change',bCalc);
 function bagUI(){const u=$('#bu').value;$('#bbL').textContent=KG[u]?'Шуудайн багтаамж (кг)':'Нэг шуудайнд хэдэн '+u}
 $('#bu').addEventListener('change',bagUI);
-$('#bn').addEventListener('input',()=>{const p=D.products.find(x=>x.name.toLowerCase()===$('#bn').value.trim().toLowerCase());if(p){$('#bu').value=p.unit;$('#bb').value=p.bag||''}bagUI();bCalc()});
+$('#bn').addEventListener('input',()=>{const p=D.products.find(x=>x.name.toLowerCase()===$('#bn').value.trim().toLowerCase());if(p){$('#bu').value=p.unit;$('#bb').value=fmtN(p.bag)}bagUI();bCalc()});
 $('#bf').addEventListener('submit',e=>{e.preventDefault();const m=$('#bmsg');const n=$('#bn').value.trim();
   const q=num($('#bq').value),t=num($('#bt').value);
   if(!n)return say(m,0,'Барааны нэрээ бичнэ үү.');if(!q)return say(m,0,'Тоо хэмжээгээ оруулна уу.');if(!t)return say(m,0,'Авсан нийт үнээ оруулна уу.');
@@ -269,7 +279,7 @@ function renderSell(s){
     <div class="pch"><b>${esc(p.name)}</b><span class="stock num">${qf(r.stock)} ${esc(p.unit)}</span></div>
     <div class="pcm">Үлдэгдэл${esc(bagTxt)} · авсан ${money(r.avg)} / ${esc(p.unit)}${p.bag?` · 1 шуудай = ${esc(qf(p.bag))} ${esc(bagLbl(p))}`:''}</div>
     ${us.length>1?`<div class="chips su" style="margin:4px 0 2px">${us.map(x=>`<button type="button" data-su="${id}" data-u="${esc(x)}" class="${x===u?'on':''}">${esc(x)}</button>`).join('')}</div>`:''}
-    <div class="pci"><div><label for="sp-${id}">Зарах үнэ (₮/${esc(u)})</label><input id="sp-${id}" data-sp="${id}" inputmode="decimal" placeholder="0" value="${p.sellPrices?.[u]?esc(p.sellPrices[u]):''}"></div>
+    <div class="pci"><div><label for="sp-${id}">Зарах үнэ (₮/${esc(u)})</label><input id="sp-${id}" data-sp="${id}" inputmode="decimal" placeholder="0" value="${p.sellPrices?.[u]?esc(fmtN(p.sellPrices[u])):''}"></div>
     <div><label for="sq-${id}">Тоо (${esc(u)})</label><input id="sq-${id}" data-sq="${id}" inputmode="decimal" placeholder="0"></div>
     <button type="button" class="sellb" data-sell="${id}">Зарах</button></div>
     <div class="pcw"><button type="button" data-waste="${id}">Хаягдал болгох</button></div>
@@ -330,7 +340,7 @@ function renderRep(s){
   const net=g.sell[1]-g.buy[1]-g.exp[1];
   $('#aSum').innerHTML=xs.length?`<b>Нийт ${xs.length} гүйлгээ</b><div class="kv" style="margin-top:6px">${[['sell','Борлуулалт','pos','+'],['buy','Авалт','neg','−'],['exp','Зардал','neg','−'],['waste','Хаягдал (алдагдал)','neg','−']].filter(([k])=>g[k][0]).map(([k,l,c,sg])=>`<span><span class="dot d-${k}" style="display:inline-block;margin-right:6px"></span>${l} · ${g[k][0]}</span><span class="num ${c}">${sg}${money(g[k][1])}</span>`).join('')}</div>${(!t||t==='sell'||t==='buy'||t==='exp')&&(g.sell[0]+g.buy[0]+g.exp[0])>0?`<div class="tl"><span>Орсон − гарсан мөнгө</span><span class="num ${net<0?'neg':'pos'}">${money(net)}</span></div>`:''}`:'';
   $('#pset').innerHTML=D.products.map(p=>{const used=D.items.some(i=>i.pid===p.id);const us=U.includes(p.unit)?U:U.concat(p.unit);
-    return `<div class="row3" style="grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;margin-bottom:12px"><input style="grid-column:1/-1" data-pn="${esc(p.id)}" value="${esc(p.name)}" aria-label="Барааны нэр"><select data-pu="${esc(p.id)}" aria-label="Нэгж">${us.map(u=>`<option${u===p.unit?' selected':''}>${esc(u)}</option>`).join('')}</select><input data-pb="${esc(p.id)}" inputmode="decimal" value="${p.bag?esc(p.bag):''}" placeholder="1 шуудай = ?" aria-label="Шуудайн багтаамж (${esc(bagLbl(p))})" title="1 шуудай = ? ${esc(bagLbl(p))}">${used?'<span class="hint">бүртгэлтэй</span>':`<button type="button" class="btn ghost" style="margin:0;min-height:46px;padding:0 10px" data-rp="${esc(p.id)}">Хасах</button>`}</div>`}).join('')+'<p class="hint" style="margin:4px 0 0">Нэр, нэгж, шуудайн багтаамжийг (тн/кг бараанд кг-аар) шууд засаж болно.</p>';
+    return `<div class="row3" style="grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;margin-bottom:12px"><input style="grid-column:1/-1" data-pn="${esc(p.id)}" value="${esc(p.name)}" aria-label="Барааны нэр"><select data-pu="${esc(p.id)}" aria-label="Нэгж">${us.map(u=>`<option${u===p.unit?' selected':''}>${esc(u)}</option>`).join('')}</select><input data-pb="${esc(p.id)}" inputmode="decimal" value="${p.bag?esc(fmtN(p.bag)):''}" placeholder="1 шуудай = ?" aria-label="Шуудайн багтаамж (${esc(bagLbl(p))})" title="1 шуудай = ? ${esc(bagLbl(p))}">${used?'<span class="hint">бүртгэлтэй</span>':`<button type="button" class="btn ghost" style="margin:0;min-height:46px;padding:0 10px" data-rp="${esc(p.id)}">Хасах</button>`}</div>`}).join('')+'<p class="hint" style="margin:4px 0 0">Нэр, нэгж, шуудайн багтаамжийг (тн/кг бараанд кг-аар) шууд засаж болно.</p>';
 }
 ['#lt','#lp'].forEach(s=>$(s).addEventListener('change',()=>renderRep(stats())));
 $('#pset').addEventListener('change',e=>{const t=e.target,p=P(t.dataset.pn||t.dataset.pu||t.dataset.pb);if(!p)return;if(t.dataset.pb){p.bag=num(t.value)||0}else if(t.dataset.pn){const n=t.value.trim();if(!n){t.value=p.name;return}p.name=n}else p.unit=t.value;save();render()});
@@ -345,10 +355,10 @@ $('#rsB').addEventListener('click',()=>{const m=$('#smsg');try{const o=JSON.pars
 let xid=null;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const i=D.items.find(x=>x.id===b.dataset.x);if(!i)return;xid=i.id;
   const ex=i.type==='exp';$('#xT').textContent=T[i.type]+' · '+(ex?(i.what||''):pName(i.pid));$('#xqB').hidden=ex;$('#xpB').hidden=ex||i.type==='waste';$('#xtB').hidden=i.type==='waste';$('#xn').placeholder=i.type==='waste'?'Шалтгаан: шуудай урагдсан, муудсан…':'';
-  $('#xd').value=i.date;$('#xq').value=(i.sq??i.qty)||'';$('#xp').value=i.price?Math.round(i.price*100)/100:'';$('#xt').value=i.total;$('#xn').value=i.note||'';
+  $('#xd').value=i.date;$('#xq').value=fmtN(i.sq??i.qty);$('#xp').value=fmtN(i.price);$('#xt').value=fmtN(i.total);$('#xn').value=i.note||'';
   const d=$('#xDel');d.classList.remove('sure');d.textContent='Устгах';$('#sheet').hidden=false});
-$('#xq').addEventListener('input',()=>{const q=num($('#xq').value),p=num($('#xp').value);if(q&&p)$('#xt').value=Math.round(q*p)});
-$('#xp').addEventListener('input',()=>{const q=num($('#xq').value),p=num($('#xp').value);if(q&&p)$('#xt').value=Math.round(q*p)});
+$('#xq').addEventListener('input',()=>{const q=num($('#xq').value),p=num($('#xp').value);if(q&&p)$('#xt').value=fmtN(Math.round(q*p))});
+$('#xp').addEventListener('input',()=>{const q=num($('#xq').value),p=num($('#xp').value);if(q&&p)$('#xt').value=fmtN(Math.round(q*p))});
 const closeX=()=>{$('#sheet').hidden=true;xid=null};
 $('#xC').addEventListener('click',closeX);$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeX()});
 $('#xf').addEventListener('submit',e=>{e.preventDefault();const i=D.items.find(x=>x.id===xid);if(!i)return closeX();
@@ -371,6 +381,7 @@ function render(){const s=stats();
   renderSell(s);renderRep(s)}
 $('#bd').value=today();$('#ed').value=today();bagUI();render();
 const h=location.hash.slice(1);if(titles[h])go(h);
+try{if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>
 </body>
